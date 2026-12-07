@@ -1,0 +1,95 @@
+/* CSS tùy chỉnh cho giao diện phân tích ảnh */
+/* Sinh viên: Phạm Bá Nam - MSV: 20233745 - Lớp: DCCNTT14.10 (Nhóm 26 - Đề tài 14) */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0c0e12;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2b313d;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3d4555;
+}
+
+.img-canvas-box {
+  background-color: #090b0e;
+  background-size: 16px 16px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+}
+
+.lab-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  background: #252a34;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+.lab-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: #38bdf8;
+  border: 1px solid #0c0e12;
+  cursor: pointer;
+}
+
+.lab-slider-muted::-webkit-slider-thumb {
+  background: #9ca3af;
+}
+
+.lab-slider:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Nhóm nút phân đoạn dùng chung (Segmented Controls) */
+.seg-btn {
+  padding: 2px 8px;
+  border-radius: 2px;
+  color: #a1a1aa;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.seg-btn:hover {
+  color: #e4e4e7;
+}
+
+.seg-btn-lg {
+  padding: 4px 10px;
+  border-radius: 2px;
+  color: #a1a1aa;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.seg-btn-lg:hover {
+  color: #e4e4e7;
+}
+
+.seg-btn-active {
+  background-color: #222834;
+  color: #38bdf8;
+  font-weight: 500;
+}
+
+.seg-btn-lg.seg-btn-active {
+  color: #f4f4f5;
+}
+
+#imgOriginal, #imgEnhanced, #imgCannyOrig, #imgCannyEnh {
+  transition: opacity 0.2s ease;
+}

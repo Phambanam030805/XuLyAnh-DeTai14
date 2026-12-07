@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full bg-[#0c0e12] text-zinc-200 antialiased">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%2313161c' stroke='%232e3440'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='16' fill='%2338bdf8'>H</text></svg>">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đề tài 14 · Phân tích Độ sáng &amp; Tương phản (Histogram)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3/dist/chartjs-plugin-annotation.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="/giaodien/giaodien.css">
+</head>
+
+<body class="min-h-full lg:h-full flex flex-col font-sans bg-[#0c0e12] text-zinc-200 lg:overflow-hidden">
+
+  <!-- TOP WORKSTATION HEADER -->
+  <header class="h-11 border-b border-[#252a34] bg-[#13161c] px-4 flex items-center justify-between flex-shrink-0 gap-4">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span class="px-1.5 py-0.5 rounded bg-[#1e2430] border border-[#2f3644] text-sky-400 font-mono text-[11px] font-semibold flex-shrink-0">
+        DT-14
+      </span>
+      <h1 class="text-[13px] font-semibold text-zinc-100 truncate">
+        Phân tích Độ sáng &amp; Độ tương phản bằng Histogram
+      </h1>
+      <span class="hidden sm:inline text-[11px] text-zinc-500 font-mono truncate">
+        · Nhóm 26 · Phạm Bá Nam (20233745 · DCCNTT14.10)
+      </span>
+    </div>
+
+    <div class="flex items-center gap-3 text-[11px] font-mono text-zinc-400 flex-shrink-0 tabular-nums">
+      <span id="metaResolution" title="Kích thước ảnh đang phân tích">-- × -- px</span>
+      <span class="text-[#2e3440]">|</span>
+      <span id="metaColorSpace" class="hidden sm:inline">--</span>
+      <span class="hidden sm:inline text-[#2e3440]">|</span>
+      <span id="metaTiming" class="text-zinc-300" title="Thời gian thực thi backend">-- ms</span>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col lg:flex-row lg:overflow-hidden">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="w-full lg:w-[340px] border-b lg:border-b-0 lg:border-r border-[#252a34] bg-[#13161c] flex flex-col flex-shrink-0 lg:overflow-y-auto">
+      <div class="p-3.5 space-y-3.5">
+
+        <!-- 1. ẢNH ĐẦU VÀO -->
+        <section class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">1. Ảnh đầu vào</h2>
+            <span class="text-[10px] font-mono text-zinc-500">EXIF / RGBA / 16-bit</span>
+          </div>
+
+          <div id="dropzone" class="border border-dashed border-[#303642] hover:border-sky-500/70 rounded bg-[#0e1116] p-2.5 text-center cursor-pointer transition group">
+            <input type="file" id="fileInput" accept="image/*" class="hidden">
+
+            <div id="dropzoneDefault" class="py-1">
+              <svg class="w-5 h-5 mx-auto mb-1 text-zinc-500 group-hover:text-sky-400 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"></path>
+              </svg>
+              <p class="text-[12px] text-zinc-300 font-medium">Kéo thả hoặc chọn tệp ảnh</p>
+              <p class="text-[10px] text-zinc-500 mt-0.5">Tối đa 25 MB · Xuất vẫn giữ độ phân giải gốc</p>
+            </div>
+
+            <div id="dropzonePreview" class="hidden flex items-center gap-2.5 text-left">
+              <img id="dropzoneThumb" src="" alt="Ảnh tải lên" class="w-11 h-11 object-cover rounded border border-[#303642] flex-shrink-0">
+              <div class="min-w-0 flex-1">
+                <p id="dropzoneFileName" class="text-[11px] text-zinc-200 font-medium truncate"></p>
+                <p id="dropzoneFileSize" class="text-[10px] font-mono text-zinc-500 mt-0.5"></p>
+                <button type="button" onclick="clearFile(event)" class="text-[10px] text-rose-400 hover:text-rose-300 mt-0.5">
+                  Hủy tệp đang chọn
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-[10px] text-zinc-500 mb-1.5">Tập ảnh mẫu kiểm chứng (skimage.data):</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="btnDark" onclick="loadSample('dark.jpg')" class="sample-btn flex items-center gap-2 p-1.5 rounded bg-[#181c24] hover:bg-[#1e232d] border border-[#252a34] text-left transition">
+                <img src="/samples/dark.jpg" alt="Thiếu sáng" class="w-8 h-8 object-cover rounded-sm flex-shrink-0" onerror="this.style.display='none'">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-medium text-zinc-200 truncate">Thiếu sáng</div>
+                  <div class="text-[9px] font-mono text-zinc-500">dark.jpg</div>
+                </div>
+              </button>
+
+              <button type="button" id="btnBright" onclick="loadSample('bright.jpg')" class="sample-btn flex items-center gap-2 p-1.5 rounded bg-[#181c24] hover:bg-[#1e232d] border border-[#252a34] text-left transition">
+                <img src="/samples/bright.jpg" alt="Quá sáng" class="w-8 h-8 object-cover rounded-sm flex-shrink-0" onerror="this.style.display='none'">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-medium text-zinc-200 truncate">Quá sáng</div>
+                  <div class="text-[9px] font-mono text-zinc-500">bright.jpg</div>
+                </div>
+              </button>
+
+              <button type="button" id="btnLow" onclick="loadSample('low_contrast.jpg')" class="sample-btn flex items-center gap-2 p-1.5 rounded bg-[#181c24] hover:bg-[#1e232d] border border-[#252a34] text-left transition">
+                <img src="/samples/low_contrast.jpg" alt="Tương phản thấp" class="w-8 h-8 object-cover rounded-sm flex-shrink-0" onerror="this.style.display='none'">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-medium text-zinc-200 truncate">Mờ / Hẹp dải</div>
+                  <div class="text-[9px] font-mono text-zinc-500">low_contrast</div>
+                </div>
+              </button>
+
+              <button type="button" id="btnNormal" onclick="loadSample('normal.jpg')" class="sample-btn flex items-center gap-2 p-1.5 rounded bg-[#181c24] hover:bg-[#1e232d] border border-[#252a34] text-left transition">
+                <img src="/samples/normal.jpg" alt="Đạt chuẩn" class="w-8 h-8 object-cover rounded-sm flex-shrink-0" onerror="this.style.display='none'">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-medium text-zinc-200 truncate">Cân bằng</div>
+                  <div class="text-[9px] font-mono text-zinc-500">normal.jpg</div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. CHẨN ĐOÁN ẢNH GỐC -->
+        <section class="rounded border border-[#252a34] bg-[#0e1116] p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">2. Chẩn đoán ảnh gốc</h2>
+            <span id="badgeStatus" class="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[#181c24] text-zinc-400 border border-[#2e3440]">
+              Đang chờ...
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs tabular-nums">
+            <div class="px-2.5 py-1.5 rounded bg-[#13161c] border border-[#222730]">
+              <div class="text-[10px] text-zinc-500">Trung bình (μ)</div>
+              <div id="diagMean" class="text-[15px] font-mono font-semibold text-zinc-100 mt-0.5">--</div>
+            </div>
+            <div class="px-2.5 py-1.5 rounded bg-[#13161c] border border-[#222730]">
+              <div class="text-[10px] text-zinc-500">Độ lệch chuẩn (σ)</div>
+              <div id="diagStd" class="text-[15px] font-mono font-semibold text-zinc-100 mt-0.5">--</div>
+            </div>
+            <div class="px-2.5 py-1.5 rounded bg-[#13161c] border border-[#222730]">
+              <div class="text-[10px] text-zinc-500">Entropy H(X)</div>
+              <div id="diagEnt" class="text-[13px] font-mono font-semibold text-zinc-200 mt-0.5">--</div>
+            </div>
+            <div class="px-2.5 py-1.5 rounded bg-[#13161c] border border-[#222730]">
+              <div class="text-[10px] text-zinc-500">Bão hòa (≤2 / ≥253)</div>
+              <div id="diagClip" class="text-[11px] font-mono font-medium text-zinc-300 mt-1">-- / --</div>
+            </div>
+          </div>
+
+          <p id="diagDesc" class="text-[11px] text-zinc-400 leading-relaxed border-t border-[#222730] pt-2">
+            Chọn ảnh để hệ luật phân loại độ sáng và độ tương phản.
+          </p>
+        </section>
+
+        <!-- 3. THAM SỐ THUẬT TOÁN -->
+        <section class="rounded border border-[#252a34] bg-[#0e1116] p-3 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">3. Tham số thuật toán</h2>
+            <button type="button" onclick="resetControls()" class="text-[10px] font-mono text-zinc-400 hover:text-sky-400 transition">
+              Khôi phục mặc định
+            </button>
+          </div>
+
+          <div>
+            <label for="modeSelect" class="text-[11px] text-zinc-300 font-medium block mb-1">Phương pháp tăng cường:</label>
+            <select id="modeSelect" onchange="onModeChange()" class="w-full bg-[#13161c] border border-[#2e3440] rounded px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-sky-500">
+              <option value="auto">Tự động theo hệ luật (Adaptive)</option>
+              <option value="gamma">Hiệu chỉnh Gamma (Power-Law LUT)</option>
+              <option value="log">Biến đổi Logarit (ln(1 + k·r))</option>
+              <option value="stretch">Kéo giãn tương phản (Percentile 2%–98%)</option>
+              <option value="he">Cân bằng Histogram toàn cục (Global HE)</option>
+              <option value="clahe">CLAHE (Histogram cục bộ giới hạn)</option>
+              <option value="both">Kết hợp: Gamma + Kéo giãn 2%–98%</option>
+              <option value="none">Không can thiệp (Giữ nguyên gốc)</option>
+            </select>
+          </div>
+
+          <label class="flex items-center justify-between gap-2 py-1 border-y border-[#222730] cursor-pointer select-none">
+            <div>
+              <div class="text-[11px] text-zinc-300 font-medium">Bảo toàn màu sắc (Kênh độ chói Y / L*)</div>
+              <div class="text-[10px] text-zinc-500">Tắt để áp trực tiếp lên từng kênh R, G, B</div>
+            </div>
+            <input type="checkbox" id="preserveColorToggle" checked onchange="onParamChangeImmediate()" class="w-3.5 h-3.5 accent-sky-500 cursor-pointer">
+          </label>
+
+          <!-- Panel Gamma -->
+          <div class="space-y-1" id="panelGamma">
+            <div class="flex justify-between items-center text-[11px]">
+              <span class="text-zinc-300 font-medium">Hệ số Gamma (γ):</span>
+              <span id="gammaValDisplay" class="font-mono text-sky-400 font-semibold tabular-nums">1.00</span>
+            </div>
+            <input type="range" id="gammaSlider" min="0.20" max="2.50" step="0.05" value="1.00" oninput="onGammaChange(this.value)" class="w-full lab-slider">
+            <div class="flex justify-between text-[9px] text-zinc-500 font-mono">
+              <span>0.20 (Tăng sáng)</span>
+              <span>1.00</span>
+              <span>2.50 (Ghìm sáng)</span>
+            </div>
+            <p id="autoGammaHint" class="hidden text-[10px] text-sky-400/90 font-mono pt-0.5"></p>
+          </div>
+
+          <!-- Panel Log Transform -->
+          <div class="space-y-1 hidden" id="panelLog">
+            <div class="flex justify-between items-center text-[11px]">
+              <span class="text-zinc-300 font-medium">Hệ số khuếch đại Log (k):</span>
+              <span id="logGainDisplay" class="font-mono text-sky-400 font-semibold tabular-nums">20</span>
+            </div>
+            <input type="range" id="logGainSlider" min="2" max="100" step="2" value="20" oninput="onLogChange(this.value)" class="w-full lab-slider">
+            <div class="flex justify-between text-[9px] text-zinc-500 font-mono">
+              <span>2 (Nhẹ)</span>
+              <span>20 (Chuẩn)</span>
+              <span>100 (Mạnh)</span>
+            </div>
+          </div>
+
+          <!-- Panel CLAHE -->
+          <div class="space-y-2.5 hidden" id="panelClahe">
+            <div class="space-y-1">
+              <div class="flex justify-between items-center text-[11px]">
+                <span class="text-zinc-300 font-medium">Ngưỡng cắt (clipLimit):</span>
+                <span id="claheClipDisplay" class="font-mono text-sky-400 font-semibold tabular-nums">2.0</span>
+              </div>
+              <input type="range" id="claheClipSlider" min="0.5" max="8.0" step="0.5" value="2.0" oninput="onClaheChange()" class="w-full lab-slider">
+              <div class="flex justify-between text-[9px] text-zinc-500 font-mono">
+                <span>0.5 (Êm)</span>
+                <span>2.0 (Chuẩn)</span>
+                <span>8.0 (Mạnh)</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-zinc-300 font-medium">Kích thước lưới (tileGridSize):</span>
+              <select id="claheTileSelect" onchange="onClaheChange()" class="bg-[#13161c] border border-[#2e3440] rounded px-2 py-0.5 text-[11px] font-mono text-zinc-200 focus:outline-none focus:border-sky-500">
+                <option value="4">4 × 4</option>
+                <option value="8" selected>8 × 8</option>
+                <option value="12">12 × 12</option>
+                <option value="16">16 × 16</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Canny -->
+          <div class="pt-2 border-t border-[#222730] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-zinc-300 font-medium">Biên Canny (Hysteresis):</span>
+              <label class="flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 cursor-pointer">
+                <input type="checkbox" id="cannyAutoToggle" onchange="onCannyAutoToggle()" class="w-3 h-3 accent-sky-500">
+                <span>Tự động (Median)</span>
+              </label>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between items-center text-[10px]">
+                <span class="text-zinc-400">Ngưỡng thấp (Low):</span>
+                <span id="cannyLowDisplay" class="font-mono text-zinc-300 tabular-nums">50</span>
+              </div>
+              <input type="range" id="cannyLowSlider" min="10" max="200" step="5" value="50" oninput="onCannyChange('low')" class="w-full lab-slider lab-slider-muted">
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between items-center text-[10px]">
+                <span class="text-zinc-400">Ngưỡng cao (High):</span>
+                <span id="cannyHighDisplay" class="font-mono text-zinc-300 tabular-nums">150</span>
+              </div>
+              <input type="range" id="cannyHighSlider" min="30" max="255" step="5" value="150" oninput="onCannyChange('high')" class="w-full lab-slider lab-slider-muted">
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <main class="flex-1 flex flex-col lg:overflow-y-auto bg-[#0c0e12]">
+      <div class="p-4 space-y-4">
+
+        <!-- SECTION 1: TRÌNH QUAN SÁT & SO SÁNH -->
+        <section>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <div class="inline-flex bg-[#13161c] p-0.5 rounded border border-[#252a34] text-[11px]">
+                <button type="button" id="tabViewGrid" onclick="setInspectorMode('grid')" class="seg-btn-lg seg-btn-active">Lưới 2×2</button>
+                <button type="button" id="tabViewSplit" onclick="setInspectorMode('split')" class="seg-btn-lg">Kéo so sánh</button>
+                <button type="button" id="tabViewCompare" onclick="setInspectorMode('compare')" class="seg-btn-lg">So sánh thuật toán</button>
+              </div>
+
+              <div id="loadingIndicator" class="hidden text-[11px] text-sky-400 flex items-center gap-1.5 font-mono">
+                <svg class="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <span>Đang xử lý...</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label id="wrapOverlayToggle" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#13161c] border border-[#252a34] text-[11px] text-zinc-300 cursor-pointer hover:border-[#363d4b] transition select-none">
+                <input type="checkbox" id="edgeOverlayToggle" onchange="renderEdgeImages()" class="w-3 h-3 accent-sky-500">
+                <span>Phủ biên lên ảnh</span>
+              </label>
+
+              <button type="button" onclick="downloadFullResImage()" title="Tải riêng ảnh đã xử lý ở độ phân giải gốc (không nén 1400 px)" class="px-2.5 py-1 rounded bg-[#13161c] hover:bg-[#1d222c] border border-[#2e3440] text-[11px] text-zinc-200 font-medium transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"></path>
+                </svg>
+                <span>Tải ảnh gốc phân giải cao</span>
+              </button>
+
+              <button type="button" onclick="export2x2Grid()" title="Tải ảnh ghép 4 ô kèm thông số cho báo cáo Word" class="px-2.5 py-1 rounded bg-[#181c24] hover:bg-[#222834] border border-[#2e3440] text-[11px] text-zinc-200 font-medium transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path>
+                </svg>
+                <span>Xuất báo cáo 2×2</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="relative">
+            <div id="gridOverlay" class="hidden absolute inset-0 bg-[#0c0e12]/70 rounded flex items-center justify-center z-20 pointer-events-none">
+              <span class="px-3 py-1.5 rounded bg-[#13161c] border border-[#2e3440] text-[11px] text-sky-400 font-mono">
+                Đang tính toán trên OpenCV...
+              </span>
+            </div>
+
+            <!-- MODE A: LƯỚI 2x2 -->
+            <div id="imageGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="rounded border border-[#252a34] border-l-2 border-l-zinc-500 bg-[#13161c] overflow-hidden flex flex-col">
+                <div class="px-3 py-1.5 border-b border-[#222730] flex items-center justify-between bg-[#161a22]">
+                  <span class="text-[11px] font-medium text-zinc-200">1. Ảnh gốc</span>
+                  <span id="tagOrigStats" class="text-[10px] font-mono text-zinc-400 tabular-nums">--</span>
+                </div>
+                <div class="h-56 xl:h-60 flex items-center justify-center p-2 img-canvas-box relative">
+                  <div id="ph1" class="text-[11px] text-zinc-600 font-mono">Chưa có ảnh</div>
+                  <img id="imgOriginal" class="hidden max-h-full max-w-full object-contain" src="" alt="Ảnh gốc">
+                </div>
+              </div>
+
+              <div class="rounded border border-[#252a34] border-l-2 border-l-sky-500 bg-[#13161c] overflow-hidden flex flex-col">
+                <div class="px-3 py-1.5 border-b border-[#222730] flex items-center justify-between bg-[#161a22]">
+                  <span class="text-[11px] font-medium text-sky-300">2. Sau xử lý</span>
+                  <span id="tagEnhMode" class="text-[10px] font-mono text-sky-400 truncate max-w-[65%]">--</span>
+                </div>
+                <div class="h-56 xl:h-60 flex items-center justify-center p-2 img-canvas-box relative">
+                  <div id="ph2" class="text-[11px] text-zinc-600 font-mono">Chưa xử lý</div>
+                  <img id="imgEnhanced" class="hidden max-h-full max-w-full object-contain" src="" alt="Ảnh sau xử lý">
+                </div>
+              </div>
+
+              <div class="rounded border border-[#252a34] border-l-2 border-l-amber-500 bg-[#13161c] overflow-hidden flex flex-col">
+                <div class="px-3 py-1.5 border-b border-[#222730] flex items-center justify-between bg-[#161a22]">
+                  <span class="text-[11px] font-medium text-amber-300/90">3. Biên Canny gốc</span>
+                  <span id="tagCannyOrig" class="text-[10px] font-mono text-zinc-400 tabular-nums">--</span>
+                </div>
+                <div class="h-56 xl:h-60 flex items-center justify-center p-2 bg-[#08090c] relative">
+                  <div id="ph3" class="text-[11px] text-zinc-700 font-mono">Biên gốc</div>
+                  <img id="imgCannyOrig" class="hidden max-h-full max-w-full object-contain" src="" alt="Biên Canny gốc">
+                </div>
+              </div>
+
+              <div class="rounded border border-[#252a34] border-l-2 border-l-emerald-500 bg-[#13161c] overflow-hidden flex flex-col">
+                <div class="px-3 py-1.5 border-b border-[#222730] flex items-center justify-between bg-[#161a22]">
+                  <span class="text-[11px] font-medium text-emerald-300">4. Biên Canny sau xử lý</span>
+                  <div class="flex items-center gap-1.5 tabular-nums">
+                    <span id="tagCannyEnh" class="text-[10px] font-mono text-zinc-300">--</span>
+                    <span id="badgeGain" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">--</span>
+                  </div>
+                </div>
+                <div class="h-56 xl:h-60 flex items-center justify-center p-2 bg-[#08090c] relative">
+                  <div id="ph4" class="text-[11px] text-zinc-700 font-mono">Biên sau xử lý</div>
+                  <img id="imgCannyEnh" class="hidden max-h-full max-w-full object-contain" src="" alt="Biên Canny sau xử lý">
+                </div>
+              </div>
+            </div>
+
+            <!-- MODE B: KÉO SO SÁNH -->
+            <div id="splitViewBox" class="hidden rounded border border-[#252a34] bg-[#13161c] overflow-hidden">
+              <div class="px-3 py-1.5 border-b border-[#222730] flex flex-wrap items-center justify-between gap-2 bg-[#161a22] text-[11px]">
+                <span class="font-medium text-zinc-200">Đối chiếu trực tiếp (Kéo thanh chia dọc để so sánh Gốc / Sau xử lý)</span>
+                <span id="pixelProbe" class="font-mono text-[10px] text-zinc-400 tabular-nums">Di chuột vào ảnh để soi giá trị điểm ảnh (x, y)</span>
+              </div>
+
+              <div id="splitStage" class="relative h-[440px] flex items-center justify-center img-canvas-box select-none overflow-hidden cursor-crosshair">
+                <div id="splitFrame" class="relative inline-block max-w-full max-h-[416px]">
+                  <img id="splitImgEnh" src="" alt="Sau xử lý" class="block w-auto h-auto max-h-[416px] max-w-full pointer-events-none select-none">
+                  <div id="splitOrigClip" class="absolute inset-0 overflow-hidden pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+                    <img id="splitImgOrig" src="" alt="Ảnh gốc" class="block w-full h-full select-none">
+                  </div>
+
+                  <div id="splitDivider" class="absolute top-0 bottom-0 w-0.5 bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.6)] pointer-events-none" style="left: 50%;">
+                    <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#13161c] border border-sky-400 flex items-center justify-center text-[10px] font-mono text-sky-400">
+                      ↔
+                    </div>
+                  </div>
+                </div>
+
+                <span class="absolute top-2.5 left-3 px-2 py-0.5 rounded bg-[#0c0e12]/80 border border-[#2e3440] text-[10px] font-mono text-zinc-300 pointer-events-none">
+                  TRƯỚC (Gốc)
+                </span>
+                <span class="absolute top-2.5 right-3 px-2 py-0.5 rounded bg-[#0c0e12]/80 border border-sky-500/40 text-[10px] font-mono text-sky-300 pointer-events-none">
+                  SAU XỬ LÝ
+                </span>
+              </div>
+            </div>
+
+            <!-- MODE C: SO SÁNH 6 PHƯƠNG PHÁP (CHO BÁO CÁO BTL) -->
+            <div id="compareViewBox" class="hidden rounded border border-[#252a34] bg-[#13161c] p-3.5 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#222730] pb-2.5">
+                <div>
+                  <h3 class="text-[12px] font-semibold text-zinc-200">Đối chứng đa phương pháp trên cùng một ảnh</h3>
+                  <p id="compareMeta" class="text-[10px] font-mono text-zinc-500 mt-0.5">Đang chuẩn bị dữ liệu so sánh...</p>
+                </div>
+                <div class="flex items-center gap-1.5 text-[10px] font-mono">
+                  <button type="button" id="btnCopyCompareMd" onclick="copyCompareMarkdown()" class="px-2 py-1 rounded bg-[#181c24] hover:bg-[#222834] border border-[#2e3440] text-zinc-200 transition">
+                    Copy bảng Markdown
+                  </button>
+                  <button type="button" onclick="exportCompareCsv()" class="px-2 py-1 rounded bg-[#181c24] hover:bg-[#222834] border border-[#2e3440] text-sky-400 transition">
+                    Tải bảng CSV
+                  </button>
+                </div>
+              </div>
+
+              <!-- Dải 7 ảnh (Gốc + 6 phương pháp) -->
+              <div id="compareCardsGrid" class="grid grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+
+              <!-- Bảng tổng hợp 6 dòng -->
+              <div class="overflow-x-auto border-t border-[#222730] pt-2.5">
+                <table class="w-full text-left text-[11px] font-mono tabular-nums">
+                  <thead>
+                    <tr class="border-b border-[#252a34] text-zinc-500 text-[10px]">
+                      <th class="pb-1.5 font-sans font-medium">Phương pháp</th>
+                      <th class="pb-1.5 text-right">μ</th>
+                      <th class="pb-1.5 text-right">σ</th>
+                      <th class="pb-1.5 text-right">H(X)</th>
+                      <th class="pb-1.5 text-right">CII</th>
+                      <th class="pb-1.5 text-right">AMBE</th>
+                      <th class="pb-1.5 text-right">SSIM</th>
+                      <th class="pb-1.5 text-right">Clip %</th>
+                      <th class="pb-1.5 text-right">Canny px</th>
+                      <th class="pb-1.5 text-right">∇²I</th>
+                    </tr>
+                  </thead>
+                  <tbody id="compareTableBody" class="divide-y divide-[#1f242d] text-zinc-300"></tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- SECTION 2: HISTOGRAM & BẢNG ĐỊNH LƯỢNG -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+
+          <!-- BIỂU ĐỒ HISTOGRAM -->
+          <div class="xl:col-span-7 rounded border border-[#252a34] bg-[#13161c] p-3.5 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div>
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-300">Phổ mức xám &amp; Phân phối tích lũy</h3>
+                <p class="text-[10px] text-zinc-500 mt-0.5">Miền giá trị 0–255 · Ngưỡng phân loại tại μ = 85 và μ = 170</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                <div class="flex bg-[#0e1116] p-0.5 rounded border border-[#252a34]">
+                  <button type="button" onclick="setHistChannel('luma')" id="btnChanLuma" class="seg-btn seg-btn-active">Mức xám</button>
+                  <button type="button" onclick="setHistChannel('rgb')" id="btnChanRgb" class="seg-btn">Kênh R·G·B</button>
+                </div>
+
+                <div class="flex bg-[#0e1116] p-0.5 rounded border border-[#252a34]">
+                  <button type="button" onclick="toggleHistScale('count')" id="btnScaleCount" class="seg-btn seg-btn-active">Counts</button>
+                  <button type="button" onclick="toggleHistScale('pdf')" id="btnScalePdf" class="seg-btn">PDF</button>
+                </div>
+
+                <div class="flex bg-[#0e1116] p-0.5 rounded border border-[#252a34]">
+                  <button type="button" onclick="toggleHistView('both')" id="btnHistBoth" class="seg-btn seg-btn-active">Cả hai</button>
+                  <button type="button" onclick="toggleHistView('orig')" id="btnHistOrig" class="seg-btn">Gốc</button>
+                  <button type="button" onclick="toggleHistView('enh')" id="btnHistEnh" class="seg-btn">Sau</button>
+                </div>
+
+                <label id="wrapCdfToggle" class="flex items-center gap-1 px-2 py-0.5 rounded bg-[#0e1116] border border-[#252a34] text-zinc-300 cursor-pointer select-none">
+                  <input type="checkbox" id="showCdfToggle" onchange="applyHistData()" class="w-3 h-3 accent-sky-500">
+                  <span>+ CDF</span>
+                </label>
+
+                <button type="button" onclick="exportHistogramPng()" title="Tải ảnh biểu đồ Histogram PNG chèn báo cáo" class="px-2 py-0.5 rounded bg-[#181c24] hover:bg-[#222834] border border-[#2e3440] text-zinc-300 font-mono transition">
+                  Lưu PNG
+                </button>
+              </div>
+            </div>
+
+            <div class="flex-1 min-h-[250px]">
+              <canvas id="histogramChart"></canvas>
+            </div>
+          </div>
+
+          <!-- BẢNG SỐ LIỆU ĐỊNH LƯỢNG -->
+          <div class="xl:col-span-5 rounded border border-[#252a34] bg-[#13161c] p-3.5 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-300">Bảng đo lường định lượng</h3>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-mono text-zinc-400 tabular-nums">
+                    CII: <span id="valCii" class="text-sky-400 font-semibold">--</span> · SSIM: <span id="valSsim" class="text-emerald-400 font-semibold">--</span>
+                  </span>
+                  <button type="button" id="btnCopyMetricsMd" onclick="copyMetricsMarkdown()" title="Sao chép bảng dạng Markdown dán vào báo cáo" class="px-1.5 py-0.5 rounded bg-[#181c24] hover:bg-[#222834] border border-[#2e3440] text-[10px] font-mono text-zinc-300 transition">
+                    MD
+                  </button>
+                  <button type="button" onclick="exportMetricsCsv()" title="Tải tệp CSV số liệu" class="px-1.5 py-0.5 rounded bg-[#181c24] hover:bg-[#222834] border border-[#2e3440] text-[10px] font-mono text-zinc-300 transition">
+                    CSV
+                  </button>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-[11px] font-mono tabular-nums">
+                  <thead>
+                    <tr class="border-b border-[#252a34] text-zinc-500 text-[10px]">
+                      <th class="pb-1.5 font-medium font-sans">Đại lượng</th>
+                      <th class="pb-1.5 font-medium text-right">Trước</th>
+                      <th class="pb-1.5 font-medium text-right">Sau</th>
+                      <th class="pb-1.5 font-medium text-right text-sky-400">Chênh lệch Δ</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#1f242d] text-zinc-300">
+                    <tr>
+                      <td class="py-1.5 text-zinc-400 font-sans">Độ sáng TB (μ) <span class="text-zinc-600 text-[9px]">AMBE=<span id="valAmbe">--</span></span></td>
+                      <td id="tblMeanOrig" class="text-right">--</td>
+                      <td id="tblMeanEnh" class="text-right">--</td>
+                      <td id="tblMeanDelta" class="text-right font-semibold text-zinc-500">--</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 text-zinc-400 font-sans">Tương phản (σ)</td>
+                      <td id="tblStdOrig" class="text-right">--</td>
+                      <td id="tblStdEnh" class="text-right">--</td>
+                      <td id="tblStdDelta" class="text-right font-semibold text-zinc-500">--</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 text-zinc-400 font-sans">Entropy H(X) <span class="text-zinc-600 text-[9px]">bits</span></td>
+                      <td id="tblEntOrig" class="text-right">--</td>
+                      <td id="tblEntEnh" class="text-right">--</td>
+                      <td id="tblEntDelta" class="text-right font-semibold text-zinc-500">--</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 text-zinc-400 font-sans">Điểm biên Canny <span class="text-zinc-600 text-[9px]">px</span></td>
+                      <td id="tblEdgeOrig" class="text-right">--</td>
+                      <td id="tblEdgeEnh" class="text-right">--</td>
+                      <td id="tblEdgeDelta" class="text-right font-semibold text-zinc-500">--</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 text-zinc-400 font-sans">Mật độ biên <span class="text-zinc-600 text-[9px]">%</span></td>
+                      <td id="tblDensOrig" class="text-right">--</td>
+                      <td id="tblDensEnh" class="text-right">--</td>
+                      <td id="tblDensDelta" class="text-right font-semibold text-zinc-500">--</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 text-zinc-400 font-sans">Dải động <span class="text-zinc-600 text-[9px]">max−min</span></td>
+                      <td id="tblDynOrig" class="text-right">--</td>
+                      <td id="tblDynEnh" class="text-right">--</td>
+                      <td id="tblDynDelta" class="text-right font-semibold text-zinc-500">--</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 text-zinc-400 font-sans">Khoảng [min, max]</td>
+                      <td id="tblRangeOrig" class="text-right">--</td>
+                      <td id="tblRangeEnh" class="text-right">--</td>
+                      <td class="text-right text-zinc-600">—</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 text-zinc-400 font-sans">Bão hòa ≤2 / ≥253 <span class="text-zinc-600 text-[9px]">%</span></td>
+                      <td id="tblClipOrig" class="text-right">--</td>
+                      <td id="tblClipEnh" class="text-right">--</td>
+                      <td class="text-right text-zinc-600 text-[10px]">tối / sáng</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 text-zinc-400 font-sans">Độ nét Laplacian <span class="text-zinc-600 text-[9px]">∇²I</span></td>
+                      <td id="tblLapOrig" class="text-right">--</td>
+                      <td id="tblLapEnh" class="text-right">--</td>
+                      <td id="tblLapDelta" class="text-right font-semibold text-zinc-500">--</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="mt-2.5 pt-2.5 border-t border-[#252a34] text-[11px] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-zinc-500">Hậu kiểm:</span>
+                <span id="enhStatusBadge" class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#181c24] text-zinc-300 border border-[#2e3440]">--</span>
+              </div>
+              <span id="conclusionBadge" class="text-zinc-300 font-medium text-right">--</span>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="/giaodien/js/bieudo.js"></script>
+  <script src="/giaodien/js/keososanh.js"></script>
+  <script src="/giaodien/js/sosanh.js"></script>
+  <script src="/giaodien/js/xuatbaocao.js"></script>
+  <script src="/giaodien/js/dieukhien.js"></script>
+</body>
+</html>
